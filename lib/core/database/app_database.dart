@@ -9,6 +9,7 @@ import 'package:sqflite/sqflite.dart';
 ///   replaces the row instead of creating a duplicate.
 /// * `cart_items` – the shopping cart, kept on the device so it survives
 ///   restarts and works offline.
+/// * `sync_meta`  – small key/value table, e.g. last successful sync time.
 class AppDatabase {
   AppDatabase({DatabaseFactory? factory, this.path})
     : _factory = factory ?? databaseFactory;
@@ -18,6 +19,7 @@ class AppDatabase {
 
   static const productsTable = 'products';
   static const cartTable = 'cart_items';
+  static const syncMetaTable = 'sync_meta';
 
   final DatabaseFactory _factory;
   final String? path;
@@ -52,6 +54,10 @@ class AppDatabase {
           brand TEXT,
           thumbnail TEXT NOT NULL DEFAULT '',
           images TEXT NOT NULL DEFAULT '[]',
+          availability_status TEXT,
+          warranty_information TEXT,
+          shipping_information TEXT,
+          return_policy TEXT,
           synced_at INTEGER NOT NULL
         )
       ''')
@@ -68,6 +74,12 @@ class AppDatabase {
           stock INTEGER NOT NULL DEFAULT 0,
           quantity INTEGER NOT NULL CHECK (quantity > 0),
           added_at INTEGER NOT NULL
+        )
+      ''')
+      ..execute('''
+        CREATE TABLE $syncMetaTable (
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL
         )
       ''');
     await batch.commit(noResult: true);

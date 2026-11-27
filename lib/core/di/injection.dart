@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:get_it/get_it.dart';
@@ -10,7 +11,16 @@ import '../../features/auth/domain/repositories/auth_repository.dart';
 import '../../features/auth/domain/usecases/auth_usecases.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_form_cubit.dart';
+import '../../features/products/data/datasources/product_local_data_source.dart';
+import '../../features/products/data/datasources/product_remote_data_source.dart';
+import '../../features/products/data/repositories/product_repository_impl.dart';
+import '../../features/products/domain/repositories/product_repository.dart';
+import '../../features/products/domain/usecases/product_usecases.dart';
+import '../../features/products/presentation/bloc/product_details_cubit.dart';
+import '../../features/products/presentation/bloc/products_bloc.dart';
+import '../database/app_database.dart';
 import '../network/connectivity_cubit.dart';
+import '../network/dio_client.dart';
 import '../network/network_info.dart';
 import '../services/error_reporter.dart';
 
@@ -22,6 +32,7 @@ Future<void> configureDependencies() async {
   _registerExternal();
   _registerCore();
   _registerAuth();
+  _registerProducts();
 }
 
 void _registerExternal() {
@@ -29,7 +40,9 @@ void _registerExternal() {
     ..registerLazySingleton(() => FirebaseAuth.instance)
     ..registerLazySingleton(() => FirebaseFirestore.instance)
     ..registerLazySingleton(() => FirebaseCrashlytics.instance)
-    ..registerLazySingleton(InternetConnection.new);
+    ..registerLazySingleton(InternetConnection.new)
+    ..registerLazySingleton<Dio>(DioClient.create)
+    ..registerLazySingleton(AppDatabase.new);
 }
 
 void _registerCore() {
@@ -54,4 +67,30 @@ void _registerAuth() {
     ..registerLazySingleton(() => AuthBloc(watchAuthState: sl(), signOut: sl()))
     ..registerFactory(() => LoginCubit(sl()))
     ..registerFactory(() => RegisterCubit(sl()));
+}
+
+void _registerProducts() {
+  sl
+    ..registerLazySingleton<ProductRemoteDataSource>(
+      () => ProductRemoteDataSourceImpl(sl()),
+    )
+    ..registerLazySingleton<ProductLocalDataSource>(
+      () => ProductLocalDataSourceImpl(sl()),
+    )
+    ..registerLazySingleton<ProductRepository>(
+      () => ProductRepositoryImpl(
+        remote: sl(),
+        local: sl(),
+        networkInfo: sl(),
+        errorReporter: sl(),
+      ),
+    )
+    ..registerLazySingleton(() => GetProducts(sl()))
+    ..registerLazySingleton(() => SearchProducts(sl()))
+    ..registerLazySingleton(() => GetProductDetails(sl()))
+    ..registerLazySingleton(() => SyncProducts(sl()))
+    ..registerFactory(
+      () => ProductsBloc(searchProducts: sl(), syncProducts: sl()),
+    )
+    ..registerFactory(() => ProductDetailsCubit(sl()));
 }

@@ -4,6 +4,9 @@ import 'package:npro_smart_retail/core/services/error_reporter.dart';
 import 'package:npro_smart_retail/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:npro_smart_retail/features/auth/domain/repositories/auth_repository.dart';
 import 'package:npro_smart_retail/features/auth/domain/usecases/auth_usecases.dart';
+import 'package:npro_smart_retail/features/products/data/datasources/product_local_data_source.dart';
+import 'package:npro_smart_retail/features/products/data/datasources/product_remote_data_source.dart';
+import 'package:npro_smart_retail/features/products/domain/usecases/product_usecases.dart';
 
 class MockNetworkInfo extends Mock implements NetworkInfo {}
 
@@ -36,3 +39,13 @@ MockErrorReporter silentErrorReporter() {
   when(() => reporter.log(any())).thenAnswer((_) async {});
   return reporter;
 }
+
+class MockProductRemoteDataSource extends Mock
+    implements ProductRemoteDataSource {}
+
+class MockProductLocalDataSource extends Mock
+    implements ProductLocalDataSource {}
+
+class MockSearchProducts extends Mock implements SearchProducts {}
+
+class MockSyncProducts extends Mock implements SyncProducts {}
