@@ -8,8 +8,6 @@ abstract final class AppConstants {
 
   static const backgroundSyncTask = 'npro.productSync';
   static const backgroundSyncUniqueName = 'npro-periodic-product-sync';
-
-  static const lastProductSyncKey = 'last_product_sync_at';
 }
 
 abstract final class ApiEndpoints {
