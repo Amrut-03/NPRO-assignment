@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get_it/get_it.dart';
 import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
 
@@ -11,6 +12,17 @@ import '../../features/auth/domain/repositories/auth_repository.dart';
 import '../../features/auth/domain/usecases/auth_usecases.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_form_cubit.dart';
+import '../../features/cart/data/datasources/cart_local_data_source.dart';
+import '../../features/cart/data/repositories/cart_repository_impl.dart';
+import '../../features/cart/domain/repositories/cart_repository.dart';
+import '../../features/cart/domain/usecases/cart_usecases.dart';
+import '../../features/cart/presentation/bloc/cart_bloc.dart';
+import '../../features/orders/data/datasources/order_remote_data_source.dart';
+import '../../features/orders/data/repositories/order_repository_impl.dart';
+import '../../features/orders/domain/repositories/order_repository.dart';
+import '../../features/orders/domain/usecases/order_usecases.dart';
+import '../../features/orders/presentation/bloc/checkout_cubit.dart';
+import '../../features/orders/presentation/bloc/orders_bloc.dart';
 import '../../features/products/data/datasources/product_local_data_source.dart';
 import '../../features/products/data/datasources/product_remote_data_source.dart';
 import '../../features/products/data/repositories/product_repository_impl.dart';
@@ -23,6 +35,7 @@ import '../network/connectivity_cubit.dart';
 import '../network/dio_client.dart';
 import '../network/network_info.dart';
 import '../services/error_reporter.dart';
+import '../services/local_notification_service.dart';
 
 /// Service locator. Registrations are grouped per feature so the dependency
 /// graph is easy to follow: external -> core -> data -> domain -> presentation.
@@ -33,6 +46,8 @@ Future<void> configureDependencies() async {
   _registerCore();
   _registerAuth();
   _registerProducts();
+  _registerCart();
+  _registerOrders();
 }
 
 void _registerExternal() {
@@ -42,14 +57,18 @@ void _registerExternal() {
     ..registerLazySingleton(() => FirebaseCrashlytics.instance)
     ..registerLazySingleton(InternetConnection.new)
     ..registerLazySingleton<Dio>(DioClient.create)
-    ..registerLazySingleton(AppDatabase.new);
+    ..registerLazySingleton(AppDatabase.new)
+    ..registerLazySingleton(FlutterLocalNotificationsPlugin.new);
 }
 
 void _registerCore() {
   sl
     ..registerLazySingleton<NetworkInfo>(() => NetworkInfoImpl(sl()))
     ..registerLazySingleton<ErrorReporter>(() => CrashlyticsErrorReporter(sl()))
-    ..registerLazySingleton(() => ConnectivityCubit(sl()));
+    ..registerLazySingleton(() => ConnectivityCubit(sl()))
+    ..registerLazySingleton<LocalNotificationService>(
+      () => LocalNotificationServiceImpl(sl()),
+    );
 }
 
 void _registerAuth() {
@@ -93,4 +112,56 @@ void _registerProducts() {
       () => ProductsBloc(searchProducts: sl(), syncProducts: sl()),
     )
     ..registerFactory(() => ProductDetailsCubit(sl()));
+}
+
+void _registerCart() {
+  sl
+    ..registerLazySingleton<CartLocalDataSource>(
+      () => CartLocalDataSourceImpl(sl()),
+    )
+    ..registerLazySingleton<CartRepository>(
+      () => CartRepositoryImpl(local: sl(), errorReporter: sl()),
+    )
+    ..registerLazySingleton(() => GetCartItems(sl()))
+    ..registerLazySingleton(() => AddToCart(sl()))
+    ..registerLazySingleton(() => UpdateCartQuantity(sl()))
+    ..registerLazySingleton(() => RemoveFromCart(sl()))
+    ..registerLazySingleton(() => ClearCart(sl()))
+    ..registerFactory(
+      () => CartBloc(
+        getCartItems: sl(),
+        addToCart: sl(),
+        updateQuantity: sl(),
+        removeFromCart: sl(),
+        clearCart: sl(),
+      ),
+    );
+}
+
+void _registerOrders() {
+  sl
+    ..registerLazySingleton<OrderRemoteDataSource>(
+      () => FirestoreOrderDataSource(
+        sl(),
+        onBackgroundError: (e, st) => sl<ErrorReporter>().recordError(
+          e,
+          st,
+          reason: 'queued order write',
+        ),
+      ),
+    )
+    ..registerLazySingleton<OrderRepository>(
+      () => OrderRepositoryImpl(
+        remote: sl(),
+        authRepository: sl(),
+        networkInfo: sl(),
+        errorReporter: sl(),
+      ),
+    )
+    ..registerLazySingleton(() => PlaceOrder(sl()))
+    ..registerLazySingleton(() => WatchOrders(sl()))
+    ..registerFactory(() => OrdersBloc(sl()))
+    ..registerFactory(
+      () => CheckoutCubit(placeOrder: sl(), notifications: sl()),
+    );
 }
