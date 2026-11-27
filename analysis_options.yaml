@@ -21,6 +21,7 @@ linter:
     prefer_final_fields: true
     prefer_final_locals: true
     prefer_single_quotes: true
+    prefer_initializing_formals: false
     sort_child_properties_last: true
     unawaited_futures: true
     use_super_parameters: true
