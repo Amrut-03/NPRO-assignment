@@ -14,6 +14,9 @@ abstract interface class ErrorReporter {
   Future<void> log(String message);
 
   Future<void> setUserId(String? userId);
+
+  /// Forces a native crash. Used only to demonstrate crash reporting.
+  void testCrash();
 }
 
 class CrashlyticsErrorReporter implements ErrorReporter {
@@ -45,4 +48,7 @@ class CrashlyticsErrorReporter implements ErrorReporter {
   @override
   Future<void> setUserId(String? userId) =>
       _crashlytics.setUserIdentifier(userId ?? '');
+
+  @override
+  void testCrash() => _crashlytics.crash();
 }
