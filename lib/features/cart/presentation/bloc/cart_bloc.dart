@@ -18,11 +18,13 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     required AddToCart addToCart,
     required UpdateCartQuantity updateQuantity,
     required RemoveFromCart removeFromCart,
+    required RestoreCartItem restoreCartItem,
     required ClearCart clearCart,
   }) : _getCartItems = getCartItems,
        _addToCart = addToCart,
        _updateQuantity = updateQuantity,
        _removeFromCart = removeFromCart,
+       _restoreCartItem = restoreCartItem,
        _clearCart = clearCart,
        super(const CartState()) {
     // Cart writes must run one after another, otherwise fast taps on "+"
@@ -34,6 +36,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   final AddToCart _addToCart;
   final UpdateCartQuantity _updateQuantity;
   final RemoveFromCart _removeFromCart;
+  final RestoreCartItem _restoreCartItem;
   final ClearCart _clearCart;
 
   Future<void> _onEvent(CartEvent event, Emitter<CartState> emit) async {
@@ -80,7 +83,10 @@ class CartBloc extends Bloc<CartEvent, CartState> {
           emit,
           await _removeFromCart(item.productId),
           message: '${item.title} removed',
+          removedItem: item,
         );
+      case CartItemRestored(:final item):
+        _apply(emit, await _restoreCartItem(item));
       case CartCleared():
         final result = await _clearCart(const NoParams());
         _apply(emit, result.map((_) => const <CartItem>[]));
@@ -91,6 +97,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     Emitter<CartState> emit,
     Either<Failure, List<CartItem>> result, {
     String? message,
+    CartItem? removedItem,
   }) {
     result.match(
       (failure) => emit(
@@ -106,6 +113,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
           status: CartStatus.ready,
           items: items,
           message: message,
+          removedItem: removedItem,
         ),
       ),
     );

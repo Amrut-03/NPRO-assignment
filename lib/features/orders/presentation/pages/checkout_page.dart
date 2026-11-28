@@ -4,9 +4,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/router/routes.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/icon_tile.dart';
+import '../../../../core/widgets/network_image_view.dart';
 import '../../../../core/widgets/offline_banner.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../cart/presentation/bloc/cart_bloc.dart';
@@ -87,6 +90,7 @@ class _CheckoutViewState extends State<CheckoutView> {
                 for (final i in placed.items)
                   (
                     title: i.title,
+                    thumbnail: i.thumbnail,
                     qty: i.quantity,
                     price: i.price,
                     total: i.lineTotal,
@@ -96,6 +100,7 @@ class _CheckoutViewState extends State<CheckoutView> {
                 for (final i in cart.items)
                   (
                     title: i.title,
+                    thumbnail: i.thumbnail,
                     qty: i.quantity,
                     price: i.price,
                     total: i.lineTotal,
@@ -103,19 +108,27 @@ class _CheckoutViewState extends State<CheckoutView> {
               ];
         final totalAmount = placed?.totalAmount ?? cart.totalAmount;
         final totalQuantity = placed?.totalQuantity ?? cart.totalQuantity;
+        final scheme = theme.colorScheme;
         return Scaffold(
           appBar: AppBar(title: const Text('Checkout')),
-          bottomNavigationBar: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: PrimaryButton(
-                key: const Key('place_order_button'),
-                label: 'Place order • ${Formatters.currency(totalAmount)}',
-                isLoading: state.isSubmitting,
-                onPressed:
-                    cart.isEmpty || state.status == CheckoutStatus.success
-                    ? null
-                    : _submit,
+          bottomNavigationBar: DecoratedBox(
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerLowest,
+              border: Border(top: BorderSide(color: scheme.outlineVariant)),
+            ),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                child: PrimaryButton(
+                  key: const Key('place_order_button'),
+                  icon: Icons.check_circle_outline_rounded,
+                  label: 'Place order • ${Formatters.currency(totalAmount)}',
+                  isLoading: state.isSubmitting,
+                  onPressed:
+                      cart.isEmpty || state.status == CheckoutStatus.success
+                      ? null
+                      : _submit,
+                ),
               ),
             ),
           ),
@@ -126,8 +139,13 @@ class _CheckoutViewState extends State<CheckoutView> {
               ),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                   children: [
+                    const _SectionTitle(
+                      icon: Icons.person_outline_rounded,
+                      title: 'Customer',
+                    ),
+                    const SizedBox(height: 10),
                     Form(
                       key: _formKey,
                       child: AppTextField(
@@ -135,7 +153,7 @@ class _CheckoutViewState extends State<CheckoutView> {
                         controller: _customerName,
                         label: 'Customer name',
                         hint: 'Who is buying?',
-                        prefixIcon: Icons.person_outline,
+                        prefixIcon: Icons.badge_outlined,
                         textCapitalization: TextCapitalization.words,
                         textInputAction: TextInputAction.done,
                         enabled: !state.isSubmitting,
@@ -144,52 +162,103 @@ class _CheckoutViewState extends State<CheckoutView> {
                         onFieldSubmitted: (_) => _submit(),
                       ),
                     ),
-                    const SizedBox(height: 24),
-                    Text(
-                      'Order summary',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                    const SizedBox(height: 28),
+                    const _SectionTitle(
+                      icon: Icons.receipt_long_outlined,
+                      title: 'Order summary',
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
                     Card(
-                      child: Column(
-                        children: [
-                          for (final item in lines)
-                            ListTile(
-                              title: Text(
-                                item.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              subtitle: Text(
-                                '${item.qty} × '
-                                '${Formatters.currency(item.price)}',
-                              ),
-                              trailing: Text(
-                                Formatters.currency(item.total),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Column(
+                          children: [
+                            for (final item in lines)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 8,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 48,
+                                      height: 48,
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: BoxDecoration(
+                                        color: scheme.surfaceContainerLow,
+                                        borderRadius: BorderRadius.circular(
+                                          AppSpacing.radiusSm,
+                                        ),
+                                      ),
+                                      child: NetworkImageView(
+                                        url: item.thumbnail,
+                                        fit: BoxFit.contain,
+                                        borderRadius: 6,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            item.title,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: theme.textTheme.titleSmall,
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            '${item.qty} × '
+                                            '${Formatters.currency(item.price)}',
+                                            style: theme.textTheme.bodySmall
+                                                ?.copyWith(
+                                                  color:
+                                                      scheme.onSurfaceVariant,
+                                                ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      Formatters.currency(item.total),
+                                      style: theme.textTheme.titleSmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                  ],
                                 ),
                               ),
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 6),
+                              child: Divider(indent: 14, endIndent: 14),
                             ),
-                          const Divider(height: 1),
-                          ListTile(
-                            title: Text(
-                              'Total (${Formatters.itemCount(totalQuantity)})',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'Total (${Formatters.itemCount(totalQuantity)})',
+                                      style: theme.textTheme.titleSmall,
+                                    ),
+                                  ),
+                                  Text(
+                                    Formatters.currency(totalAmount),
+                                    style: theme.textTheme.titleLarge?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      color: scheme.primary,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            trailing: Text(
-                              Formatters.currency(totalAmount),
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: theme.colorScheme.primary,
-                              ),
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -203,6 +272,25 @@ class _CheckoutViewState extends State<CheckoutView> {
   }
 }
 
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.icon, required this.title});
+
+  final IconData icon;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: theme.colorScheme.onSurfaceVariant),
+        const SizedBox(width: 8),
+        Text(title, style: theme.textTheme.titleMedium),
+      ],
+    );
+  }
+}
+
 class _OrderSuccessDialog extends StatelessWidget {
   const _OrderSuccessDialog({required this.order});
 
@@ -210,25 +298,94 @@ class _OrderSuccessDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      icon: const Icon(
-        Icons.check_circle_rounded,
-        color: Colors.green,
-        size: 56,
-      ),
-      title: const Text('Order placed'),
-      content: Text(
-        'Order #${order.shortId} for ${order.customerName}\n'
-        'Total ${Formatters.currency(order.totalAmount)}'
-        '${order.isSynced ? '' : '\n\nSaved offline. It will upload automatically when you are back online.'}',
-        textAlign: TextAlign.center,
-      ),
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('View orders'),
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final palette = AppPalette.of(context);
+
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 28),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0.6, end: 1),
+              duration: const Duration(milliseconds: 450),
+              curve: Curves.elasticOut,
+              builder: (_, scale, child) =>
+                  Transform.scale(scale: scale, child: child),
+              child: IconTile(
+                icon: Icons.check_rounded,
+                size: 72,
+                color: palette.success,
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text('Order placed', style: theme.textTheme.titleLarge),
+            const SizedBox(height: 6),
+            Text(
+              'Order #${order.shortId} for ${order.customerName}',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    'Total',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  Text(
+                    Formatters.currency(order.totalAmount),
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (!order.isSynced) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Icon(
+                    Icons.cloud_upload_outlined,
+                    size: 18,
+                    color: palette.warning,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Saved offline. It will upload automatically when '
+                      'you are back online.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('View orders'),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

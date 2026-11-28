@@ -8,6 +8,7 @@ final class CartState extends Equatable {
     this.items = const [],
     this.message,
     this.errorMessage,
+    this.removedItem,
   });
 
   final CartStatus status;
@@ -16,6 +17,9 @@ final class CartState extends Equatable {
   /// One-shot info message (e.g. "Added to cart").
   final String? message;
   final String? errorMessage;
+
+  /// One-shot: the line that was just removed, so the UI can offer "Undo".
+  final CartItem? removedItem;
 
   double get totalAmount => items.totalAmount;
   int get totalQuantity => items.totalQuantity;
@@ -33,15 +37,23 @@ final class CartState extends Equatable {
     List<CartItem>? items,
     String? message,
     String? errorMessage,
+    CartItem? removedItem,
   }) {
     return CartState(
       status: status ?? this.status,
       items: items ?? this.items,
       message: message,
       errorMessage: errorMessage,
+      removedItem: removedItem,
     );
   }
 
   @override
-  List<Object?> get props => [status, items, message, errorMessage];
+  List<Object?> get props => [
+    status,
+    items,
+    message,
+    errorMessage,
+    removedItem,
+  ];
 }

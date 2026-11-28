@@ -22,7 +22,7 @@ class ProductGridSkeleton extends StatelessWidget {
         itemBuilder: (_, _) => DecoratedBox(
           decoration: BoxDecoration(
             color: scheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(20),
           ),
         ),
       ),

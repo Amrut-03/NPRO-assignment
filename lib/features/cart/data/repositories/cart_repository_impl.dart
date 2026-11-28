@@ -37,6 +37,20 @@ class CartRepositoryImpl implements CartRepository {
       _run(() => _local.remove(productId));
 
   @override
+  Future<Either<Failure, List<CartItem>>> restoreItem(CartItem item) => _run(
+    () => _local.addOrIncrement(
+      CartItemModel(
+        productId: item.productId,
+        title: item.title,
+        price: item.price,
+        thumbnail: item.thumbnail,
+        stock: item.stock,
+        quantity: item.quantity,
+      ),
+    ),
+  );
+
+  @override
   Future<Either<Failure, Unit>> clear() async {
     try {
       await _local.clear();

@@ -48,6 +48,16 @@ final class CartItemRemoved extends CartEvent {
   List<Object?> get props => [item];
 }
 
+/// Undoes a [CartItemRemoved].
+final class CartItemRestored extends CartEvent {
+  const CartItemRestored(this.item);
+
+  final CartItem item;
+
+  @override
+  List<Object?> get props => [item];
+}
+
 final class CartCleared extends CartEvent {
   const CartCleared();
 }

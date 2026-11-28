@@ -10,6 +10,7 @@ import 'package:npro_smart_retail/core/services/push_notification_service.dart';
 import 'package:npro_smart_retail/features/auth/domain/repositories/auth_repository.dart';
 import 'package:npro_smart_retail/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:npro_smart_retail/features/orders/domain/repositories/order_repository.dart';
+import 'package:npro_smart_retail/features/orders/presentation/widgets/order_card.dart';
 import 'package:npro_smart_retail/features/products/domain/repositories/product_repository.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -154,7 +155,13 @@ Future<void> runSalesFlow(
 
   // 8. Order history shows the new order and the cart is empty again.
   await tester.tap(find.text('View orders'));
-  await pumpUntilFound(tester, find.text('Customer: Ravi Kumar'));
+  await pumpUntilFound(
+    tester,
+    find.descendant(
+      of: find.byType(OrderCard),
+      matching: find.text('Ravi Kumar'),
+    ),
+  );
   expect(find.text('Order history'), findsOneWidget);
 
   await tester.tap(find.text('Cart'));

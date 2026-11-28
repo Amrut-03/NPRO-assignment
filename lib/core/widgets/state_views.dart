@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'icon_tile.dart';
+
 /// Reusable full-screen views for the loading / empty / error states that
 /// every list screen needs.
 class LoadingView extends StatelessWidget {
@@ -13,10 +15,18 @@ class LoadingView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const CircularProgressIndicator(),
+          const SizedBox.square(
+            dimension: 32,
+            child: CircularProgressIndicator(strokeWidth: 3),
+          ),
           if (message != null) ...[
             const SizedBox(height: 16),
-            Text(message!, style: Theme.of(context).textTheme.bodyMedium),
+            Text(
+              message!,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
           ],
         ],
       ),
@@ -32,6 +42,7 @@ class MessageView extends StatelessWidget {
     this.message,
     this.actionLabel,
     this.onAction,
+    this.iconColor,
   });
 
   final IconData icon;
@@ -39,6 +50,7 @@ class MessageView extends StatelessWidget {
   final String? message;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -49,33 +61,43 @@ class MessageView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 72, color: theme.colorScheme.primary),
-            const SizedBox(height: 16),
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0.85, end: 1),
+              duration: const Duration(milliseconds: 400),
+              curve: Curves.easeOutBack,
+              builder: (_, scale, child) =>
+                  Transform.scale(scale: scale, child: child),
+              child: IconTile(icon: icon, size: 88, color: iconColor),
+            ),
+            const SizedBox(height: 24),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+              style: theme.textTheme.titleLarge,
             ),
             if (message != null) ...[
               const SizedBox(height: 8),
-              Text(
-                message!,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 300),
+                child: Text(
+                  message!,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    height: 1.45,
+                  ),
                 ),
               ),
             ],
             if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: 24),
-              SizedBox(
-                width: 200,
-                child: FilledButton.tonal(
-                  onPressed: onAction,
-                  child: Text(actionLabel!),
+              const SizedBox(height: 28),
+              FilledButton(
+                onPressed: onAction,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(200, 52),
+                  padding: const EdgeInsets.symmetric(horizontal: 28),
                 ),
+                child: Text(actionLabel!),
               ),
             ],
           ],
@@ -94,7 +116,8 @@ class ErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MessageView(
-      icon: Icons.error_outline_rounded,
+      icon: Icons.wifi_tethering_error_rounded,
+      iconColor: Theme.of(context).colorScheme.error,
       title: 'Something went wrong',
       message: message,
       actionLabel: 'Retry',

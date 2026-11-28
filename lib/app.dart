@@ -37,11 +37,18 @@ class App extends StatelessWidget {
 class _AppView extends StatelessWidget {
   const _AppView();
 
-  void _showSnack(String message) {
+  void _showSnack(String message, {SnackBarAction? action}) {
     rootScaffoldMessengerKey.currentState
       ?..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(content: Text(message), duration: const Duration(seconds: 2)),
+        SnackBar(
+          content: Text(message),
+          action: action,
+          // Leave time to reach "Undo".
+          duration: Duration(seconds: action == null ? 2 : 4),
+          // An action keeps the snackbar open on Android 13+ unless set.
+          persist: false,
+        ),
       );
   }
 
@@ -67,8 +74,20 @@ class _AppView extends StatelessWidget {
         ),
         BlocListener<CartBloc, CartState>(
           listenWhen: (p, c) => c.message != null || c.errorMessage != null,
-          listener: (context, state) =>
-              _showSnack(state.errorMessage ?? state.message!),
+          listener: (context, state) {
+            final removed = state.removedItem;
+            _showSnack(
+              state.errorMessage ?? state.message!,
+              action: removed == null
+                  ? null
+                  : SnackBarAction(
+                      label: 'Undo',
+                      onPressed: () => context.read<CartBloc>().add(
+                        CartItemRestored(removed),
+                      ),
+                    ),
+            );
+          },
         ),
       ],
       child: MaterialApp.router(

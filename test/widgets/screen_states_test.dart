@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:npro_smart_retail/core/network/connectivity_cubit.dart';
+import 'package:npro_smart_retail/core/theme/app_theme.dart';
+import 'package:npro_smart_retail/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:npro_smart_retail/features/cart/presentation/bloc/cart_bloc.dart';
 import 'package:npro_smart_retail/features/cart/presentation/pages/cart_page.dart';
 import 'package:npro_smart_retail/features/products/presentation/bloc/products_bloc.dart';
@@ -16,15 +18,24 @@ class MockProductsBloc extends MockBloc<ProductsEvent, ProductsState>
 
 class MockCartBloc extends MockBloc<CartEvent, CartState> implements CartBloc {}
 
+class MockAuthBloc extends MockBloc<AuthEvent, AuthState> implements AuthBloc {}
+
 class MockConnectivityCubit extends MockCubit<ConnectivityStatus>
     implements ConnectivityCubit {}
 
 void main() {
   late MockProductsBloc productsBloc;
   late MockConnectivityCubit connectivity;
+  late MockCartBloc cartBloc;
+  late MockAuthBloc authBloc;
 
   setUp(() {
     productsBloc = MockProductsBloc();
+    cartBloc = MockCartBloc();
+    authBloc = MockAuthBloc();
+    when(() => cartBloc.state)
+        .thenReturn(const CartState(status: CartStatus.ready));
+    when(() => authBloc.state).thenReturn(const AuthState.unknown());
     connectivity = MockConnectivityCubit();
     when(() => connectivity.state).thenReturn(ConnectivityStatus.online);
   });
@@ -33,8 +44,10 @@ void main() {
     providers: [
       BlocProvider<ProductsBloc>.value(value: productsBloc),
       BlocProvider<ConnectivityCubit>.value(value: connectivity),
+      BlocProvider<CartBloc>.value(value: cartBloc),
+      BlocProvider<AuthBloc>.value(value: authBloc),
     ],
-    child: MaterialApp(home: child),
+    child: MaterialApp(theme: AppTheme.light, home: child),
   );
 
   group('ProductsPage', () {
@@ -104,14 +117,10 @@ void main() {
 
   group('CartPage', () {
     testWidgets('shows the empty cart state', (tester) async {
-      final cartBloc = MockCartBloc();
-      when(() => cartBloc.state)
-          .thenReturn(const CartState(status: CartStatus.ready));
-
       await tester.pumpWidget(
         BlocProvider<CartBloc>.value(
           value: cartBloc,
-          child: const MaterialApp(home: CartPage()),
+          child: MaterialApp(theme: AppTheme.light, home: const CartPage()),
         ),
       );
 

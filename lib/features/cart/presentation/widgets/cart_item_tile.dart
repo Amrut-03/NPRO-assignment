@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/network_image_view.dart';
 import '../../../../core/widgets/quantity_stepper.dart';
@@ -25,12 +26,24 @@ class CartItemTile extends StatelessWidget {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 24),
         decoration: BoxDecoration(
-          color: theme.colorScheme.errorContainer,
-          borderRadius: BorderRadius.circular(14),
+          color: theme.colorScheme.error,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
         ),
-        child: Icon(
-          Icons.delete_outline,
-          color: theme.colorScheme.onErrorContainer,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Remove',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.colorScheme.onError,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              Icons.delete_outline_rounded,
+              color: theme.colorScheme.onError,
+            ),
+          ],
         ),
       ),
       child: Card(
@@ -38,13 +51,20 @@ class CartItemTile extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              NetworkImageView(
-                url: item.thumbnail,
-                width: 72,
-                height: 72,
-                fit: BoxFit.contain,
+              Container(
+                width: 84,
+                height: 84,
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                ),
+                child: NetworkImageView(
+                  url: item.thumbnail,
+                  fit: BoxFit.contain,
+                ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -53,19 +73,20 @@ class CartItemTile extends StatelessWidget {
                       item.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: theme.textTheme.titleSmall,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 2),
                     Text(
                       '${Formatters.currency(item.price)} each',
-                      style: theme.textTheme.bodySmall,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
                     Row(
                       children: [
                         QuantityStepper(
+                          dense: true,
                           quantity: item.quantity,
                           onIncrement: item.canIncrement
                               ? () => bloc.add(CartItemIncremented(item))
@@ -77,7 +98,7 @@ class CartItemTile extends StatelessWidget {
                         Text(
                           Formatters.currency(item.lineTotal),
                           style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ],

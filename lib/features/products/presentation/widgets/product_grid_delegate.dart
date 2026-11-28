@@ -6,8 +6,8 @@ SliverGridDelegate productGridDelegate(BuildContext context) {
   final columns = width >= 900 ? 4 : (width >= 600 ? 3 : 2);
   return SliverGridDelegateWithFixedCrossAxisCount(
     crossAxisCount: columns,
-    mainAxisSpacing: 12,
+    mainAxisSpacing: 14,
     crossAxisSpacing: 12,
-    childAspectRatio: 0.66,
+    childAspectRatio: 0.6,
   );
 }

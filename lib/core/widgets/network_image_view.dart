@@ -25,9 +25,12 @@ class NetworkImageView extends StatelessWidget {
     final fallback = Container(
       width: width,
       height: height,
-      color: scheme.surfaceContainerHighest,
+      color: scheme.surfaceContainerLow,
       alignment: Alignment.center,
-      child: Icon(Icons.image_outlined, color: scheme.onSurfaceVariant),
+      child: Icon(
+        Icons.image_not_supported_outlined,
+        color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
+      ),
     );
 
     return ClipRRect(
@@ -41,7 +44,7 @@ class NetworkImageView extends StatelessWidget {
               fit: fit,
               fadeInDuration: const Duration(milliseconds: 200),
               placeholder: (_, _) =>
-                  Container(color: scheme.surfaceContainerHighest),
+                  Container(color: scheme.surfaceContainerLow),
               errorWidget: (_, _, _) => fallback,
             ),
     );

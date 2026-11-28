@@ -6,8 +6,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/network/connectivity_cubit.dart';
 import '../../../../core/router/routes.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/offline_banner.dart';
 import '../../../../core/widgets/state_views.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../bloc/products_bloc.dart';
 import '../widgets/product_card.dart';
 import '../widgets/product_grid_delegate.dart';
@@ -66,11 +68,12 @@ class _ProductsPageState extends State<ProductsPage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Products'),
+          toolbarHeight: 72,
+          title: const _Greeting(),
           bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(64),
+            preferredSize: const Size.fromHeight(68),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
               child: TextField(
                 key: const Key('products_search'),
                 controller: _searchController,
@@ -78,12 +81,12 @@ class _ProductsPageState extends State<ProductsPage> {
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   hintText: 'Search products, brands, categories',
-                  prefixIcon: const Icon(Icons.search),
+                  prefixIcon: const Icon(Icons.search_rounded),
                   suffixIcon: _searchController.text.isEmpty
                       ? null
                       : IconButton(
                           tooltip: 'Clear search',
-                          icon: const Icon(Icons.close),
+                          icon: const Icon(Icons.close_rounded),
                           onPressed: () {
                             _searchController.clear();
                             _search('');
@@ -158,21 +161,9 @@ class _ProductGrid extends StatelessWidget {
         controller: controller,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          if (state.isFromCache)
-            const SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: Row(
-                  children: [
-                    Icon(Icons.offline_pin_outlined, size: 16),
-                    SizedBox(width: 6),
-                    Text('Showing products saved on this device'),
-                  ],
-                ),
-              ),
-            ),
+          SliverToBoxAdapter(child: _ResultsHeader(state: state)),
           SliverPadding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
             sliver: SliverGrid.builder(
               gridDelegate: productGridDelegate(context),
               itemCount: state.products.length,
@@ -191,16 +182,117 @@ class _ProductGrid extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 24),
               child: Center(
                 child: state.isLoadingMore
-                    ? const CircularProgressIndicator()
+                    ? const SizedBox.square(
+                        dimension: 24,
+                        child: CircularProgressIndicator(strokeWidth: 2.5),
+                      )
                     : state.hasReachedMax
                     ? Text(
                         'You have seen all ${state.products.length} products',
-                        style: Theme.of(context).textTheme.bodySmall,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       )
                     : const SizedBox.shrink(),
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Greeting extends StatelessWidget {
+  const _Greeting();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final name = context.select(
+      (AuthBloc bloc) => bloc.state.user?.name.split(' ').first ?? '',
+    );
+    final hour = DateTime.now().hour;
+    final salutation = hour < 12
+        ? 'Good morning'
+        : hour < 17
+        ? 'Good afternoon'
+        : 'Good evening';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          name.isEmpty ? salutation : '$salutation, $name',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 2),
+        const Text('Products'),
+      ],
+    );
+  }
+}
+
+class _ResultsHeader extends StatelessWidget {
+  const _ResultsHeader({required this.state});
+
+  final ProductsState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final count = state.products.length;
+    final label = state.query.isEmpty
+        ? (state.hasReachedMax ? '$count products' : 'All products')
+        : '$count ${count == 1 ? 'result' : 'results'} for "${state.query}"';
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          if (state.isFromCache) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.offline_pin_rounded,
+                    size: 14,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      'Showing products saved on this device',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
