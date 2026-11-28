@@ -30,10 +30,12 @@ abstract final class OrderModel {
 
   static Order fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data() ?? const <String, dynamic>{};
-    // `createdAt` is null until the server confirms the write.
+    // Show when the sale was made on the device. For an order placed offline
+    // the server `createdAt` is the upload time, which can be much later.
+    // The history query is also ordered by `clientCreatedAt`.
     final created =
-        (data['createdAt'] as Timestamp?) ??
-        (data['clientCreatedAt'] as Timestamp?);
+        (data['clientCreatedAt'] as Timestamp?) ??
+        (data['createdAt'] as Timestamp?);
     final items = (data['items'] as List<dynamic>? ?? const [])
         .cast<Map<String, dynamic>>()
         .map(

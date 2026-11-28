@@ -60,7 +60,8 @@ class CheckoutCubit extends Cubit<CheckoutState> {
         await _notifications.show(
           title: 'Order #${order.shortId} placed',
           body:
-              '${order.customerName} • ${order.totalQuantity} items • '
+              '${order.customerName} • '
+              '${Formatters.itemCount(order.totalQuantity)} • '
               '${Formatters.currency(order.totalAmount)}'
               '${order.isSynced ? '' : ' • will sync when online'}',
           payload: Routes.orders,

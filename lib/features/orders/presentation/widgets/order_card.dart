@@ -45,7 +45,7 @@ class OrderCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '${order.totalQuantity} items • '
+                  '${Formatters.itemCount(order.totalQuantity)} • '
                   '${Formatters.currency(order.totalAmount)}',
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,

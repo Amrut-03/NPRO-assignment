@@ -77,6 +77,32 @@ class _CheckoutViewState extends State<CheckoutView> {
         }
       },
       builder: (context, state) {
+        // The cart is cleared as soon as the order is placed. Keep showing the
+        // placed order behind the success dialog instead of an empty cart.
+        final placed = state.status == CheckoutStatus.success
+            ? state.order
+            : null;
+        final lines = placed != null
+            ? [
+                for (final i in placed.items)
+                  (
+                    title: i.title,
+                    qty: i.quantity,
+                    price: i.price,
+                    total: i.lineTotal,
+                  ),
+              ]
+            : [
+                for (final i in cart.items)
+                  (
+                    title: i.title,
+                    qty: i.quantity,
+                    price: i.price,
+                    total: i.lineTotal,
+                  ),
+              ];
+        final totalAmount = placed?.totalAmount ?? cart.totalAmount;
+        final totalQuantity = placed?.totalQuantity ?? cart.totalQuantity;
         return Scaffold(
           appBar: AppBar(title: const Text('Checkout')),
           bottomNavigationBar: SafeArea(
@@ -84,7 +110,7 @@ class _CheckoutViewState extends State<CheckoutView> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: PrimaryButton(
                 key: const Key('place_order_button'),
-                label: 'Place order • ${Formatters.currency(cart.totalAmount)}',
+                label: 'Place order • ${Formatters.currency(totalAmount)}',
                 isLoading: state.isSubmitting,
                 onPressed:
                     cart.isEmpty || state.status == CheckoutStatus.success
@@ -129,7 +155,7 @@ class _CheckoutViewState extends State<CheckoutView> {
                     Card(
                       child: Column(
                         children: [
-                          for (final item in cart.items)
+                          for (final item in lines)
                             ListTile(
                               title: Text(
                                 item.title,
@@ -137,11 +163,11 @@ class _CheckoutViewState extends State<CheckoutView> {
                                 overflow: TextOverflow.ellipsis,
                               ),
                               subtitle: Text(
-                                '${item.quantity} × '
+                                '${item.qty} × '
                                 '${Formatters.currency(item.price)}',
                               ),
                               trailing: Text(
-                                Formatters.currency(item.lineTotal),
+                                Formatters.currency(item.total),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -150,13 +176,13 @@ class _CheckoutViewState extends State<CheckoutView> {
                           const Divider(height: 1),
                           ListTile(
                             title: Text(
-                              'Total (${cart.totalQuantity} items)',
+                              'Total (${Formatters.itemCount(totalQuantity)})',
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                             trailing: Text(
-                              Formatters.currency(cart.totalAmount),
+                              Formatters.currency(totalAmount),
                               style: theme.textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.w800,
                                 color: theme.colorScheme.primary,

@@ -11,6 +11,10 @@ abstract final class Formatters {
 
   static String dateTime(DateTime value) => _dateTime.format(value);
 
+  /// `1 item`, `3 items`.
+  static String itemCount(int count) =>
+      '$count ${count == 1 ? 'item' : 'items'}';
+
   static String capitalize(String value) => value.isEmpty
       ? value
       : value

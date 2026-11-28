@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -61,7 +62,13 @@ void _registerExternal() {
     ..registerLazySingleton(() => FirebaseFirestore.instance)
     ..registerLazySingleton(() => FirebaseCrashlytics.instance)
     ..registerLazySingleton(() => FirebaseMessaging.instance)
-    ..registerLazySingleton(InternetConnection.new)
+    // Reachability is polled every 10 s; an OS network change (Wi-Fi, mobile
+    // data, airplane mode) also triggers an immediate check.
+    ..registerLazySingleton(
+      () => InternetConnection.createInstance(
+        triggerStream: Connectivity().onConnectivityChanged,
+      ),
+    )
     ..registerLazySingleton<Dio>(DioClient.create)
     ..registerLazySingleton(AppDatabase.new)
     ..registerLazySingleton(FlutterLocalNotificationsPlugin.new);
