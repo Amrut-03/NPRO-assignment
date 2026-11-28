@@ -1,0 +1,34 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "npro-smart-retail",
+          "appId": "1:250327289346:android:6cc537f333b97212cfe11b",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "ios": {
+        "default": {
+          "projectId": "npro-smart-retail",
+          "appId": "1:250327289346:ios:1334d56495a84edccfe11b",
+          "uploadDebugSymbols": true,
+          "fileOutput": "ios/Runner/GoogleService-Info.plist"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "npro-smart-retail",
+          "configurations": {
+            "android": "1:250327289346:android:6cc537f333b97212cfe11b",
+            "ios": "1:250327289346:ios:1334d56495a84edccfe11b"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}

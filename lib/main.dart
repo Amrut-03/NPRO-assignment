@@ -30,11 +30,12 @@ Future<void> main() async {
     if (route != null && route.startsWith('/')) router.go(route);
   }
 
+  runApp(const App());
+
+  // Started after the first frame so permission prompts appear over the UI.
   await sl<LocalNotificationService>().initialize(onTap: openRoute);
   unawaited(sl<PushNotificationService>().initialize(onNavigate: openRoute));
   unawaited(_scheduleBackgroundSync());
-
-  runApp(const App());
 }
 
 /// Sends every uncaught error to Crashlytics.

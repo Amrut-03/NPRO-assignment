@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "250327289346",
+    "project_id": "npro-smart-retail",
+    "storage_bucket": "npro-smart-retail.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:250327289346:android:6cc537f333b97212cfe11b",
+        "android_client_info": {
+          "package_name": "com.npro.smartretail"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDKLZPJJ9O0d7J8ieE0heBV6UN9mvliay4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
