@@ -7,6 +7,16 @@ import 'package:flutter/foundation.dart';
 import '../constants/app_constants.dart';
 import 'local_notification_service.dart';
 
+abstract interface class PushNotificationService {
+  Future<void> initialize({required void Function(String route) onNavigate});
+
+  /// Call after sign in.
+  Future<void> registerToken(String uid);
+
+  /// Call before sign out, while the user is still authenticated.
+  Future<void> unregisterToken();
+}
+
 /// Firebase Cloud Messaging integration.
 ///
 /// * Requests notification permission.
@@ -14,8 +24,8 @@ import 'local_notification_service.dart';
 ///   Firebase console) can target this user.
 /// * Foreground messages are shown with a local notification.
 /// * Tapping a notification opens the screen named in `data.route`.
-class PushNotificationService {
-  PushNotificationService({
+class FcmPushNotificationService implements PushNotificationService {
+  FcmPushNotificationService({
     required FirebaseMessaging messaging,
     required FirebaseFirestore firestore,
     required LocalNotificationService localNotifications,
@@ -31,6 +41,7 @@ class PushNotificationService {
   StreamSubscription<String>? _tokenRefresh;
   String? _uid;
 
+  @override
   Future<void> initialize({
     required void Function(String route) onNavigate,
   }) async {
@@ -62,7 +73,7 @@ class PushNotificationService {
   // "Send test message" tool still targets registration tokens, so the token
   // API is kept here on purpose.
 
-  /// Call after sign in.
+  @override
   Future<void> registerToken(String uid) async {
     _uid = uid;
     try {
@@ -80,8 +91,7 @@ class PushNotificationService {
     }
   }
 
-  /// Call before sign out, while the user is still authenticated (the
-  /// security rules require it).
+  @override
   Future<void> unregisterToken() async {
     final uid = _uid;
     await _tokenRefresh?.cancel();

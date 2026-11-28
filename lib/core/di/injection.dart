@@ -174,8 +174,8 @@ void _registerOrders() {
 
 void _registerAppLevel() {
   sl
-    ..registerLazySingleton(
-      () => PushNotificationService(
+    ..registerLazySingleton<PushNotificationService>(
+      () => FcmPushNotificationService(
         messaging: sl(),
         firestore: sl(),
         localNotifications: sl(),
