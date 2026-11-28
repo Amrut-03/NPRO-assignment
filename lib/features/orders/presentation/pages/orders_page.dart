@@ -4,9 +4,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/router/routes.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/offline_banner.dart';
 import '../../../../core/widgets/state_views.dart';
+import '../../domain/entities/order.dart';
 import '../bloc/orders_bloc.dart';
 import '../widgets/order_card.dart';
 
@@ -60,20 +62,27 @@ class OrdersView extends StatelessWidget {
                   0,
                   (sum, o) => sum + o.totalAmount,
                 );
-                return ListView.separated(
+                final rows = _rows(state.orders);
+                return ListView.builder(
                   key: const Key('orders_list'),
-                  padding: const EdgeInsets.all(16),
-                  itemCount: state.orders.length + 1,
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  itemCount: rows.length + 1,
                   itemBuilder: (context, i) {
                     if (i == 0) {
                       return _Summary(
                         count: state.orders.length,
                         revenue: revenue,
+                        pending: state.orders.where((o) => !o.isSynced).length,
                       );
                     }
-                    final order = state.orders[i - 1];
-                    return OrderCard(key: ValueKey(order.id), order: order);
+                    return switch (rows[i - 1]) {
+                      final String day => _DayHeader(label: day),
+                      final Order order => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: OrderCard(key: ValueKey(order.id), order: order),
+                      ),
+                      _ => const SizedBox.shrink(),
+                    };
                   },
                 );
               },
@@ -85,31 +94,74 @@ class OrdersView extends StatelessWidget {
   }
 }
 
-class _Summary extends StatelessWidget {
-  const _Summary({required this.count, required this.revenue});
+/// Orders arrive newest first; insert a day label before each new day.
+List<Object> _rows(List<Order> orders) {
+  final rows = <Object>[];
+  String? current;
+  for (final order in orders) {
+    final day = Formatters.dayLabel(order.createdAt);
+    if (day != current) {
+      rows.add(day);
+      current = day;
+    }
+    rows.add(order);
+  }
+  return rows;
+}
 
-  final int count;
-  final double revenue;
+class _DayHeader extends StatelessWidget {
+  const _DayHeader({required this.label});
+
+  final String label;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 18, 4, 10),
+      child: Text(
+        label.toUpperCase(),
+        style: theme.textTheme.labelMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+          letterSpacing: 0.8,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+class _Summary extends StatelessWidget {
+  const _Summary({
+    required this.count,
+    required this.revenue,
+    required this.pending,
+  });
+
+  final int count;
+  final double revenue;
+  final int pending;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    const onGradient = Colors.white;
+    final muted = onGradient.withValues(alpha: 0.75);
+
     Widget stat(String label, String value) => Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onPrimaryContainer,
-            ),
+            style: theme.textTheme.labelMedium?.copyWith(color: muted),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
           Text(
             value,
-            style: theme.textTheme.titleLarge?.copyWith(
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: onGradient,
               fontWeight: FontWeight.w800,
-              color: theme.colorScheme.onPrimaryContainer,
             ),
           ),
         ],
@@ -117,15 +169,46 @@ class _Summary extends StatelessWidget {
     );
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: theme.colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(14),
+        gradient: AppPalette.of(context).brandGradient,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg + 4),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          stat('Orders', '$count'),
-          stat('Total sales', Formatters.currency(revenue)),
+          Row(
+            children: [
+              Icon(Icons.trending_up_rounded, color: muted, size: 18),
+              const SizedBox(width: 6),
+              Text(
+                'Total sales',
+                style: theme.textTheme.labelLarge?.copyWith(color: muted),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              Formatters.currency(revenue),
+              style: theme.textTheme.headlineLarge?.copyWith(color: onGradient),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Container(height: 1, color: onGradient.withValues(alpha: 0.18)),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              stat('Orders', '$count'),
+              stat(
+                'Avg. order',
+                Formatters.currency(count == 0 ? 0 : revenue / count),
+              ),
+              stat('Pending sync', '$pending'),
+            ],
+          ),
         ],
       ),
     );

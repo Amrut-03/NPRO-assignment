@@ -32,6 +32,7 @@ void main() {
     addToCart: AddToCart(repository),
     updateQuantity: UpdateCartQuantity(repository),
     removeFromCart: RemoveFromCart(repository),
+    restoreCartItem: RestoreCartItem(repository),
     clearCart: ClearCart(repository),
   );
 
@@ -147,9 +148,36 @@ void main() {
         status: CartStatus.ready,
         items: [item(2, 1)],
         message: 'Product 1 removed',
+        removedItem: item(1, 1),
       ),
       const CartState(status: CartStatus.ready),
     ],
+  );
+
+  blocTest<CartBloc, CartState>(
+    'undo puts a removed line back with its quantity',
+    setUp: () {
+      when(() => repository.removeItem(1))
+          .thenAnswer((_) async => Right([item(2, 1)]));
+      when(() => repository.restoreItem(item(1, 3)))
+          .thenAnswer((_) async => Right([item(2, 1), item(1, 3)]));
+    },
+    build: build,
+    seed: () =>
+        CartState(status: CartStatus.ready, items: [item(1, 3), item(2, 1)]),
+    act: (bloc) => bloc
+      ..add(CartItemRemoved(item(1, 3)))
+      ..add(CartItemRestored(item(1, 3))),
+    expect: () => [
+      CartState(
+        status: CartStatus.ready,
+        items: [item(2, 1)],
+        message: 'Product 1 removed',
+        removedItem: item(1, 3),
+      ),
+      CartState(status: CartStatus.ready, items: [item(2, 1), item(1, 3)]),
+    ],
+    verify: (_) => verify(() => repository.restoreItem(item(1, 3))).called(1),
   );
 
   blocTest<CartBloc, CartState>(

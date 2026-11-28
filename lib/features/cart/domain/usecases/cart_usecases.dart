@@ -60,6 +60,16 @@ class UpdateQuantityParams extends Equatable {
   List<Object?> get props => [productId, quantity];
 }
 
+class RestoreCartItem implements UseCase<List<CartItem>, CartItem> {
+  const RestoreCartItem(this._repository);
+
+  final CartRepository _repository;
+
+  @override
+  Future<Either<Failure, List<CartItem>>> call(CartItem item) =>
+      _repository.restoreItem(item);
+}
+
 class RemoveFromCart implements UseCase<List<CartItem>, int> {
   const RemoveFromCart(this._repository);
 

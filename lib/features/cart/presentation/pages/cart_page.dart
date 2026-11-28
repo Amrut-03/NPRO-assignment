@@ -16,6 +16,7 @@ class CartPage extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        icon: const Icon(Icons.delete_sweep_rounded),
         title: const Text('Clear cart?'),
         content: const Text('All items will be removed from the cart.'),
         actions: [
@@ -24,6 +25,10 @@ class CartPage extends StatelessWidget {
             child: const Text('Cancel'),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              minimumSize: const Size(88, 44),
+            ),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Clear'),
           ),
@@ -44,16 +49,25 @@ class CartPage extends StatelessWidget {
             ),
             actions: [
               if (!state.isEmpty)
-                IconButton(
-                  tooltip: 'Clear cart',
-                  icon: const Icon(Icons.delete_sweep_outlined),
-                  onPressed: () => _confirmClear(context),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
+                      foregroundColor: Theme.of(context).colorScheme.error,
+                    ),
+                    icon: const Icon(Icons.delete_sweep_outlined, size: 20),
+                    label: const Text('Clear', semanticsLabel: 'Clear cart'),
+                    onPressed: () => _confirmClear(context),
+                  ),
                 ),
             ],
           ),
           bottomNavigationBar: state.isEmpty
               ? null
-              : _CheckoutBar(total: state.totalAmount),
+              : _CheckoutBar(
+                  total: state.totalAmount,
+                  quantity: state.totalQuantity,
+                ),
           body: switch (state.status) {
             CartStatus.initial || CartStatus.loading => const LoadingView(),
             CartStatus.failure => ErrorView(
@@ -61,7 +75,7 @@ class CartPage extends StatelessWidget {
               onRetry: () => context.read<CartBloc>().add(const CartStarted()),
             ),
             CartStatus.ready when state.isEmpty => EmptyView(
-              icon: Icons.shopping_cart_outlined,
+              icon: Icons.shopping_bag_outlined,
               title: 'Your cart is empty',
               message: 'Add products to create a sales order.',
               actionLabel: 'Browse products',
@@ -69,10 +83,15 @@ class CartPage extends StatelessWidget {
             ),
             CartStatus.ready => ListView.separated(
               key: const Key('cart_list'),
-              padding: const EdgeInsets.all(16),
-              itemCount: state.items.length,
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              itemCount: state.items.length + 1,
               separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (_, i) => CartItemTile(item: state.items[i]),
+              itemBuilder: (_, i) => i < state.items.length
+                  ? CartItemTile(
+                      key: ValueKey(state.items[i].productId),
+                      item: state.items[i],
+                    )
+                  : const _SwipeHint(),
             ),
           },
         );
@@ -81,20 +100,57 @@ class CartPage extends StatelessWidget {
   }
 }
 
-class _CheckoutBar extends StatelessWidget {
-  const _CheckoutBar({required this.total});
-
-  final double total;
+class _SwipeHint extends StatelessWidget {
+  const _SwipeHint();
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Material(
-      elevation: 8,
-      color: theme.colorScheme.surfaceContainer,
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.swipe_left_rounded,
+            size: 16,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              'Swipe an item left to remove it',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CheckoutBar extends StatelessWidget {
+  const _CheckoutBar({required this.total, required this.quantity});
+
+  final double total;
+  final int quantity;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest,
+        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+      ),
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
           child: Row(
             children: [
               Expanded(
@@ -102,23 +158,42 @@ class _CheckoutBar extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Total', style: theme.textTheme.bodySmall),
                     Text(
-                      Formatters.currency(total),
-                      key: const Key('cart_total'),
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
+                      'Total · ${Formatters.itemCount(quantity)}',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        Formatters.currency(total),
+                        key: const Key('cart_total'),
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-              SizedBox(
-                width: 180,
-                child: FilledButton(
-                  key: const Key('checkout_button'),
-                  onPressed: () => context.push(Routes.checkout),
-                  child: const Text('Checkout'),
+              const SizedBox(width: 12),
+              FilledButton(
+                key: const Key('checkout_button'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 54),
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                ),
+                onPressed: () => context.push(Routes.checkout),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Checkout'),
+                    SizedBox(width: 8),
+                    Icon(Icons.arrow_forward_rounded, size: 20),
+                  ],
                 ),
               ),
             ],

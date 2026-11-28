@@ -139,6 +139,7 @@ void _registerCart() {
     ..registerLazySingleton(() => AddToCart(sl()))
     ..registerLazySingleton(() => UpdateCartQuantity(sl()))
     ..registerLazySingleton(() => RemoveFromCart(sl()))
+    ..registerLazySingleton(() => RestoreCartItem(sl()))
     ..registerLazySingleton(() => ClearCart(sl()))
     ..registerFactory(
       () => CartBloc(
@@ -146,6 +147,7 @@ void _registerCart() {
         addToCart: sl(),
         updateQuantity: sl(),
         removeFromCart: sl(),
+        restoreCartItem: sl(),
         clearCart: sl(),
       ),
     );

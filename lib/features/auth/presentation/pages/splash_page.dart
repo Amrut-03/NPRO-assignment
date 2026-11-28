@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_theme.dart';
+
 /// Shown briefly while Firebase restores the previous session.
 class SplashPage extends StatelessWidget {
   const SplashPage({super.key});
@@ -12,17 +14,32 @@ class SplashPage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.storefront_rounded, size: 72, color: scheme.primary),
-            const SizedBox(height: 16),
+            Container(
+              width: 88,
+              height: 88,
+              decoration: BoxDecoration(
+                gradient: AppPalette.of(context).brandGradient,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusLg + 4),
+              ),
+              child: const Icon(
+                Icons.storefront_rounded,
+                size: 44,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 20),
             Text(
               'NPRO Smart Retail',
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w700),
+              style: Theme.of(context).textTheme.titleLarge,
             ),
-            const SizedBox(height: 24),
-            const SizedBox.square(
-              dimension: 24,
-              child: CircularProgressIndicator(strokeWidth: 2.5),
+            const SizedBox(height: 28),
+            SizedBox(
+              width: 120,
+              child: LinearProgressIndicator(
+                minHeight: 4,
+                borderRadius: BorderRadius.circular(2),
+                color: scheme.primary,
+              ),
             ),
           ],
         ),

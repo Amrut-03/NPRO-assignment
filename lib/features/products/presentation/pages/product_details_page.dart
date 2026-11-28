@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/widgets/icon_tile.dart';
 import '../../../../core/widgets/network_image_view.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../domain/entities/product.dart';
@@ -24,7 +26,9 @@ class ProductDetailsPage extends StatelessWidget {
         builder: (context, state) {
           final product = state.product;
           return Scaffold(
-            appBar: AppBar(title: const Text('Product details')),
+            appBar: state.status == DetailsStatus.success
+                ? null
+                : AppBar(title: const Text('Product details')),
             bottomNavigationBar: product != null && bottom != null
                 ? bottom!(product)
                 : null,
@@ -53,132 +57,271 @@ class _DetailsBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final palette = AppPalette.of(context);
+    final hasDiscount = product.discountPercentage >= 1;
+    final lowStock = product.inStock && product.stock <= 5;
+    final stockColor = !product.inStock
+        ? scheme.error
+        : lowStock
+        ? palette.warning
+        : palette.success;
 
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 24),
-      children: [
-        _ImageGallery(product: product),
-        Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  Chip(
-                    label: Text(Formatters.capitalize(product.category)),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  if (product.brand != null)
-                    Chip(
-                      label: Text(product.brand!),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                ],
+    return CustomScrollView(
+      slivers: [
+        SliverAppBar(
+          pinned: true,
+          stretch: true,
+          expandedHeight: 360,
+          backgroundColor: scheme.surfaceContainerLowest,
+          leading: Padding(
+            padding: const EdgeInsets.all(6),
+            child: IconButton.filledTonal(
+              tooltip: 'Back',
+              style: IconButton.styleFrom(
+                backgroundColor: scheme.surface.withValues(alpha: 0.9),
               ),
-              const SizedBox(height: 12),
-              Text(
-                product.title,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
+              icon: const Icon(Icons.arrow_back_rounded),
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
+          ),
+          title: const Text('Product details'),
+          flexibleSpace: FlexibleSpaceBar(
+            collapseMode: CollapseMode.parallax,
+            background: ColoredBox(
+              color: scheme.surfaceContainerLowest,
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: kToolbarHeight),
+                  child: _ImageGallery(product: product),
                 ),
               ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  const Icon(Icons.star_rounded, color: Colors.amber),
-                  const SizedBox(width: 4),
-                  Text(
-                    product.rating.toStringAsFixed(1),
-                    style: theme.textTheme.titleSmall,
-                  ),
-                  const SizedBox(width: 16),
-                  Icon(
-                    product.inStock
-                        ? Icons.check_circle_outline
-                        : Icons.cancel_outlined,
-                    size: 18,
-                    color: product.inStock ? Colors.green : scheme.error,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    product.inStock
-                        ? '${product.stock} in stock'
-                        : 'Out of stock',
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 10,
-                crossAxisAlignment: WrapCrossAlignment.end,
-                children: [
-                  Text(
-                    Formatters.currency(product.price),
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: scheme.primary,
+            ),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Container(
+            decoration: BoxDecoration(
+              color: scheme.surface,
+              border: Border(top: BorderSide(color: scheme.outlineVariant)),
+            ),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _Tag(
+                      icon: Icons.category_outlined,
+                      label: Formatters.capitalize(product.category),
                     ),
-                  ),
-                  if (product.discountPercentage >= 1) ...[
+                    if (product.brand != null)
+                      _Tag(icon: Icons.sell_outlined, label: product.brand!),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(product.title, style: theme.textTheme.headlineSmall),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Icon(Icons.star_rounded, color: palette.rating, size: 20),
+                    const SizedBox(width: 4),
                     Text(
-                      Formatters.currency(product.originalPrice),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        decoration: TextDecoration.lineThrough,
-                        color: scheme.onSurfaceVariant,
+                      product.rating.toStringAsFixed(1),
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 10),
+                      width: 4,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: scheme.outline,
+                        shape: BoxShape.circle,
                       ),
                     ),
+                    Icon(
+                      product.inStock
+                          ? Icons.check_circle_rounded
+                          : Icons.cancel_rounded,
+                      size: 18,
+                      color: stockColor,
+                    ),
+                    const SizedBox(width: 4),
                     Text(
-                      '${product.discountPercentage.toStringAsFixed(0)}% off',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        color: scheme.tertiary,
-                        fontWeight: FontWeight.w700,
+                      !product.inStock
+                          ? 'Out of stock'
+                          : lowStock
+                          ? 'Only ${product.stock} left'
+                          : '${product.stock} in stock',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: stockColor,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
-                ],
-              ),
-              const SizedBox(height: 24),
-              Text(
-                'Description',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                product.description,
-                style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
-              ),
-              const SizedBox(height: 20),
-              ..._infoRows(context),
-            ],
+                const SizedBox(height: 18),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerLowest,
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                    border: Border.all(color: scheme.outlineVariant),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Price',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Wrap(
+                              spacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.end,
+                              children: [
+                                Text(
+                                  Formatters.currency(product.price),
+                                  style: theme.textTheme.headlineMedium
+                                      ?.copyWith(color: scheme.primary),
+                                ),
+                                if (hasDiscount)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 4),
+                                    child: Text(
+                                      Formatters.currency(
+                                        product.originalPrice,
+                                      ),
+                                      style: theme.textTheme.titleSmall
+                                          ?.copyWith(
+                                            decoration:
+                                                TextDecoration.lineThrough,
+                                            color: scheme.onSurfaceVariant,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (hasDiscount)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: scheme.tertiary.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.radiusSm,
+                            ),
+                          ),
+                          child: Text(
+                            '${product.discountPercentage.toStringAsFixed(0)}% off',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: scheme.tertiary,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Text('Description', style: theme.textTheme.titleMedium),
+                const SizedBox(height: 8),
+                Text(
+                  product.description,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    height: 1.6,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                ..._infoSection(context),
+              ],
+            ),
           ),
         ),
       ],
     );
   }
 
-  List<Widget> _infoRows(BuildContext context) {
+  List<Widget> _infoSection(BuildContext context) {
+    final theme = Theme.of(context);
     final rows = <(IconData, String, String?)>[
       (Icons.inventory_2_outlined, 'Availability', product.availabilityStatus),
       (Icons.verified_outlined, 'Warranty', product.warrantyInformation),
       (Icons.local_shipping_outlined, 'Shipping', product.shippingInformation),
       (Icons.assignment_return_outlined, 'Returns', product.returnPolicy),
-    ];
+    ].where((r) => r.$3 != null && r.$3!.isNotEmpty).toList();
+    if (rows.isEmpty) return const [];
+
     return [
-      for (final (icon, label, value) in rows)
-        if (value != null && value.isNotEmpty)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(icon),
-            title: Text(label),
-            subtitle: Text(value),
-          ),
+      Text('Details', style: theme.textTheme.titleMedium),
+      const SizedBox(height: 10),
+      Card(
+        child: Column(
+          children: [
+            for (var i = 0; i < rows.length; i++) ...[
+              if (i > 0) const Divider(indent: 72),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                leading: IconTile(icon: rows[i].$1, size: 40),
+                title: Text(rows[i].$2),
+                subtitle: Text(rows[i].$3!),
+              ),
+            ],
+          ],
+        ),
+      ),
     ];
+  }
+}
+
+class _Tag extends StatelessWidget {
+  const _Tag({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: scheme.onPrimaryContainer),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: scheme.onPrimaryContainer,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -204,15 +347,13 @@ class _ImageGalleryState extends State<_ImageGallery> {
 
     return Column(
       children: [
-        Container(
-          height: 300,
-          color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+        Expanded(
           child: PageView.builder(
             itemCount: images.length,
             onPageChanged: (i) => setState(() => _index = i),
             itemBuilder: (_, i) {
               final image = Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
                 child: NetworkImageView(url: images[i], fit: BoxFit.contain),
               );
               return i == 0
@@ -223,7 +364,7 @@ class _ImageGalleryState extends State<_ImageGallery> {
         ),
         if (images.length > 1)
           Padding(
-            padding: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.only(top: 4, bottom: 14),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [

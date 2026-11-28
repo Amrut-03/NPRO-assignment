@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -16,34 +17,46 @@ class AddToCartBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: BlocBuilder<CartBloc, CartState>(
-          buildWhen: (p, c) =>
-              p.quantityOf(product.id) != c.quantityOf(product.id),
-          builder: (context, state) {
-            final bloc = context.read<CartBloc>();
-            final item = state.items
-                .where((i) => i.productId == product.id)
-                .firstOrNull;
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest,
+        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+      ),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: BlocBuilder<CartBloc, CartState>(
+            buildWhen: (p, c) =>
+                p.quantityOf(product.id) != c.quantityOf(product.id),
+            builder: (context, state) {
+              final bloc = context.read<CartBloc>();
+              final item = state.items
+                  .where((i) => i.productId == product.id)
+                  .firstOrNull;
 
-            if (!product.inStock) {
-              return const FilledButton(
-                onPressed: null,
-                child: Text('Out of stock'),
-              );
-            }
-            if (item == null) {
-              return FilledButton.icon(
-                key: const Key('add_to_cart'),
-                onPressed: () => bloc.add(CartProductAdded(product)),
-                icon: const Icon(Icons.add_shopping_cart),
-                label: const Text('Add to cart'),
-              );
-            }
-            return _InCartRow(item: item);
-          },
+              if (!product.inStock) {
+                return const FilledButton(
+                  onPressed: null,
+                  child: Text('Out of stock'),
+                );
+              }
+              void add() {
+                HapticFeedback.lightImpact();
+                bloc.add(CartProductAdded(product));
+              }
+
+              if (item == null) {
+                return FilledButton.icon(
+                  key: const Key('add_to_cart'),
+                  onPressed: add,
+                  icon: const Icon(Icons.add_shopping_cart_rounded),
+                  label: const Text('Add to cart'),
+                );
+              }
+              return _InCartRow(item: item);
+            },
+          ),
         ),
       ),
     );
@@ -69,9 +82,9 @@ class _InCartRow extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: FilledButton.tonalIcon(
+          child: FilledButton.icon(
             onPressed: () => context.go(Routes.cart),
-            icon: const Icon(Icons.shopping_cart_checkout),
+            icon: const Icon(Icons.shopping_bag_rounded),
             label: const Text('Go to cart'),
           ),
         ),

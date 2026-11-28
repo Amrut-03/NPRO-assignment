@@ -18,5 +18,8 @@ abstract interface class CartRepository {
 
   Future<Either<Failure, List<CartItem>>> removeItem(int productId);
 
+  /// Puts a removed line back with its quantity (used by "Undo").
+  Future<Either<Failure, List<CartItem>>> restoreItem(CartItem item);
+
   Future<Either<Failure, Unit>> clear();
 }
