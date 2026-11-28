@@ -4,6 +4,8 @@ Product and sales management app for a small retail business, built with Flutter
 Shop staff sign in, browse the product catalogue (online or offline), build a cart,
 create sales orders for customers and review their order history.
 
+**Download:** the latest release APK is on the [Releases page](https://github.com/Amrut-03/NPRO-assignment/releases/latest).
+
 ## Features
 
 | Area | What it does |
