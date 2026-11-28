@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -133,35 +134,41 @@ class ProfileView extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
-              _Section(
-                title: 'Diagnostics',
-                children: [
-                  ListTile(
-                    leading: IconTile(
-                      icon: Icons.bug_report_outlined,
-                      size: 40,
-                      color: AppPalette.of(context).warning,
+              // Crashlytics test tools are for development only; they are
+              // left out of release builds so shop staff never see them.
+              if (kDebugMode) ...[
+                const SizedBox(height: 20),
+                _Section(
+                  title: 'Developer tools',
+                  children: [
+                    ListTile(
+                      leading: IconTile(
+                        icon: Icons.bug_report_outlined,
+                        size: 40,
+                        color: AppPalette.of(context).warning,
+                      ),
+                      title: const Text('Send test error'),
+                      subtitle: const Text('Reports a non-fatal error'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.read<ProfileCubit>().sendTestError(),
                     ),
-                    title: const Text('Send test error'),
-                    subtitle: const Text('Reports a non-fatal error'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => context.read<ProfileCubit>().sendTestError(),
-                  ),
-                  const Divider(indent: 72),
-                  ListTile(
-                    leading: IconTile(
-                      icon: Icons.warning_amber_rounded,
-                      size: 40,
-                      color: theme.colorScheme.error,
+                    const Divider(indent: 72),
+                    ListTile(
+                      leading: IconTile(
+                        icon: Icons.warning_amber_rounded,
+                        size: 40,
+                        color: theme.colorScheme.error,
+                      ),
+                      title: const Text('Send test crash'),
+                      subtitle: const Text(
+                        'Closes the app to test Crashlytics',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => _confirmCrash(context),
                     ),
-                    title: const Text('Send test crash'),
-                    subtitle: const Text('Closes the app to test Crashlytics'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => _confirmCrash(context),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 28),
               FilledButton.icon(
                 key: const Key('logout_button'),

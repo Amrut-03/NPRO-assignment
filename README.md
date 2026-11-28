@@ -247,7 +247,7 @@ flutter build apk --release
 | Cart | Add from details, change quantity, swipe to remove |
 | Offline order | Place an order in airplane mode: shows **Pending sync**, syncs when online |
 | Own orders only | Second account sees an empty history; rules deny other users' orders |
-| Crashlytics | Profile → **Send test error** (non-fatal) / **Send test crash**, then reopen the app |
+| Crashlytics | Debug build (`flutter run`): Profile → **Developer tools** → **Send test error** (non-fatal) / **Send test crash**, then reopen the app. These tools are hidden in release builds. |
 | Push | Send a test campaign from the Firebase console |
 
 ## Git workflow
