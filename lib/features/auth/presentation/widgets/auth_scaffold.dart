@@ -26,17 +26,20 @@ class AuthScaffold extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    height: 64,
-                    width: 64,
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Icon(
-                      Icons.storefront_rounded,
-                      size: 34,
-                      color: theme.colorScheme.onPrimaryContainer,
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      height: 64,
+                      width: 64,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Icon(
+                        Icons.storefront_rounded,
+                        size: 34,
+                        color: theme.colorScheme.onPrimaryContainer,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 24),
