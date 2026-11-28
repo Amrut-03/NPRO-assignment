@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get_it/get_it.dart';
 import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
@@ -30,12 +31,15 @@ import '../../features/products/domain/repositories/product_repository.dart';
 import '../../features/products/domain/usecases/product_usecases.dart';
 import '../../features/products/presentation/bloc/product_details_cubit.dart';
 import '../../features/products/presentation/bloc/products_bloc.dart';
+import '../../features/profile/presentation/bloc/profile_cubit.dart';
 import '../database/app_database.dart';
 import '../network/connectivity_cubit.dart';
 import '../network/dio_client.dart';
 import '../network/network_info.dart';
+import '../router/app_router.dart';
 import '../services/error_reporter.dart';
 import '../services/local_notification_service.dart';
+import '../services/push_notification_service.dart';
 
 /// Service locator. Registrations are grouped per feature so the dependency
 /// graph is easy to follow: external -> core -> data -> domain -> presentation.
@@ -48,6 +52,7 @@ Future<void> configureDependencies() async {
   _registerProducts();
   _registerCart();
   _registerOrders();
+  _registerAppLevel();
 }
 
 void _registerExternal() {
@@ -55,6 +60,7 @@ void _registerExternal() {
     ..registerLazySingleton(() => FirebaseAuth.instance)
     ..registerLazySingleton(() => FirebaseFirestore.instance)
     ..registerLazySingleton(() => FirebaseCrashlytics.instance)
+    ..registerLazySingleton(() => FirebaseMessaging.instance)
     ..registerLazySingleton(InternetConnection.new)
     ..registerLazySingleton<Dio>(DioClient.create)
     ..registerLazySingleton(AppDatabase.new)
@@ -163,5 +169,26 @@ void _registerOrders() {
     ..registerFactory(() => OrdersBloc(sl()))
     ..registerFactory(
       () => CheckoutCubit(placeOrder: sl(), notifications: sl()),
+    );
+}
+
+void _registerAppLevel() {
+  sl
+    ..registerLazySingleton<PushNotificationService>(
+      () => FcmPushNotificationService(
+        messaging: sl(),
+        firestore: sl(),
+        localNotifications: sl(),
+      ),
+    )
+    ..registerLazySingleton(() => AppRouter(sl()))
+    ..registerFactory(
+      () => ProfileCubit(
+        productRepository: sl(),
+        syncProducts: sl(),
+        signOut: sl(),
+        push: sl(),
+        errorReporter: sl(),
+      ),
     );
 }

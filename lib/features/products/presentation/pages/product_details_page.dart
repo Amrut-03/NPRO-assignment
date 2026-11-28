@@ -112,8 +112,9 @@ class _DetailsBody extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 16),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              Wrap(
+                spacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.end,
                 children: [
                   Text(
                     Formatters.currency(product.price),
@@ -123,7 +124,6 @@ class _DetailsBody extends StatelessWidget {
                     ),
                   ),
                   if (product.discountPercentage >= 1) ...[
-                    const SizedBox(width: 12),
                     Text(
                       Formatters.currency(product.originalPrice),
                       style: theme.textTheme.titleMedium?.copyWith(
@@ -131,7 +131,6 @@ class _DetailsBody extends StatelessWidget {
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(width: 8),
                     Text(
                       '${product.discountPercentage.toStringAsFixed(0)}% off',
                       style: theme.textTheme.titleSmall?.copyWith(
